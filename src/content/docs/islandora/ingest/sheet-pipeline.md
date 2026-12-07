@@ -11,8 +11,8 @@ ingested with **`organise`** (repo `workbench-preprocessor`), a terminal app for
 Windows. It checks the sheet against the site, writes a Workbench bundle, runs Workbench and
 can roll the ingest back. Its step-by-step manual, with screenshots, is the
 [workbench-preprocessor wiki](https://github.com/south-asian-canadian-digital-archive/workbench-preprocessor/wiki);
-this page only says how it fits the site. Current release: **v0.2.18** (2026-12-07); `g/`
-pins it, and the updater (`update.sh` / `update.ps1`, served from `/static/`) installs it.
+this page only says how it fits the site. Current release: **v0.2.19** (2026-12-07). The updater (`update.sh` / `update.ps1` in `g/scripts/`,
+also served from `/static/`) installs it from the GitHub releases; `g/` no longer tracks its source as a submodule.
 
 ## What it creates
 
@@ -50,7 +50,7 @@ against external authorities.
    backups are saved under `g/logs/organise/`.
 7. To undo, press `r` on the ingest screen: it deletes items, then components, then new terms.
 
-## Duplicate safeguards (v0.2.18)
+## Duplicate safeguards (v0.2.18, extended in v0.2.19)
 
 - Before every ingest, organise reads the site again. If any collection, series or item the
   bundle would create already exists (an old bundle run again), it stops before creating
@@ -62,6 +62,8 @@ against external authorities.
 - Items already on the site: `u` adds missing media, updates chosen fields (current values
   are backed up to a CSV first) or replaces media (new file first, old media deleted only
   if every step worked). Added in v0.2.15.
+
+Since v0.2.19 the duplicate check also runs in bundles that replace media: only media other than the ones the bundle replaces count, and an item that is left out keeps its old media. A site that is down (5xx, Cloudflare 530) is now reported as down, not as "JSON:API off" or "login refused", and `repair-media` honours `--no-firewall-check`.
 
 ## Firewall check (v0.2.17)
 

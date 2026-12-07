@@ -39,7 +39,7 @@ runs Workbench for you ([Spreadsheet pipeline](/docs/islandora/ingest/sheet-pipe
 | `remind_user_to_run_check` | `false` on secondary tasks | Otherwise EOFError and every item is skipped with exit 0 |
 
 Retries can duplicate a create whose first attempt timed out but succeeded. `organise`
-(v0.2.18+) re-reads the site before every ingest and never creates items that already exist;
+(v0.2.18+, extended to media-replacing bundles in v0.2.19) re-reads the site before every ingest and never creates items that already exist;
 after large runs, check with the [Ingest audit](/docs/islandora/ingest/ingest-audit/).
 
 ## Before any run

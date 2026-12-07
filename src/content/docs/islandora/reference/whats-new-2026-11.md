@@ -42,7 +42,8 @@ period is `b7c86f6`.
   against the site, writes a Workbench bundle, runs the ingest and can roll it back.
   v0.2.15 added rollback (`r`) and updates to items already on the site; v0.2.16 moved term
   matching to the site; v0.2.17 added the PROD firewall check (`waf_reencode`); v0.2.18
-  (2026-12-07) added duplicate safeguards.
+  (2026-11-30) added duplicate safeguards; v0.2.19 (2026-12-07) extended them to media-replacing
+  bundles and reports a down site clearly. `g/` now installs `organise` from releases instead of a submodule.
   → [Spreadsheet pipeline](/docs/islandora/ingest/sheet-pipeline/)
 
 ## Mid November 2026

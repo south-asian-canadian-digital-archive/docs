@@ -15,7 +15,7 @@ Source: [`islandora-workbench-ops/scripts`](https://github.com/south-asian-canad
 
 | Script | What it does |
 |---|---|
-| [`workbench-preprocessor`](https://github.com/south-asian-canadian-digital-archive/workbench-preprocessor) (`organise`, v0.2.18) | Rust terminal app: checks an archivist sheet (CSV, XLSX, ODS or Google Sheet) against the site, writes a Workbench bundle, runs the ingest and can roll it back. Checked into `g/` as a submodule. See [Spreadsheet pipeline](/docs/islandora/ingest/sheet-pipeline/) |
+| [`workbench-preprocessor`](https://github.com/south-asian-canadian-digital-archive/workbench-preprocessor) (`organise`, v0.2.19) | Rust terminal app: checks an archivist sheet (CSV, XLSX, ODS or Google Sheet) against the site, writes a Workbench bundle, runs the ingest and can roll it back. Installed from its GitHub releases by `g/scripts/update.sh` / `update.ps1`; `g/` no longer carries its source as a submodule (removed 2026-12-07). See [Spreadsheet pipeline](/docs/islandora/ingest/sheet-pipeline/) |
 | `access-cleaner/` | Rust tool that normalises batch folder and file names to the `yyyy_nn_nn` pattern, pads numbers, swaps hyphens for underscores and resolves duplicates, with a dry-run report first |
 | `migrate_access_identifiers.py` | Moves `field_accessidentifier` values into `field_identifier` with a reviewable `scan` → `apply` split. The pattern to copy for any bulk field move |
 | `post_action_commit.py` | Workbench shutdown hook: commits and pushes `g/logs` and rollbacks after a run |
