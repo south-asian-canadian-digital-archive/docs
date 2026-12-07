@@ -11,6 +11,12 @@ sidebar:
 Search API view. The old view still exists at `/search-legacy`. The module is also
 published on its own as `isle-fast-search`.
 
+:::tip[Changing the search page]
+[Fast search (/search)](/docs/islandora/development/fast-search/) explains how the page
+works, what you can change in the Drupal admin alone (facets, labels, sorts, pager,
+index fields), and which files to edit for everything else.
+:::
+
 ## Why it was rebuilt
 
 PROD went down repeatedly when crawlers walked facet combinations (see the
@@ -38,7 +44,7 @@ profiler artifact).
 The app reads facet order, soft limits, labels, sorts and pager settings from Drupal
 config, so changing a facet in the UI changes the page. Facet values beyond the soft limit
 are fetched only on "Show more", which keeps responses small (PROD has about 8,000 facet
-values). Facets with more than five values have a filter box.
+values). Facets with a soft limit have a filter box.
 
 Measured on DEV with the same multi-facet crawl at 10 requests a second: the old view
 used 1.25 of 2 cores, the API 0.22. Maximum throughput went from 11 to 47 requests a
@@ -75,12 +81,13 @@ thumbnails off without a deploy, set `$settings['sacda_image_discovery_cache'] =
 in `settings.php`.
 
 If the shell file is missing, nginx passes `/search` to Drupal instead of returning 404.
-That is safe for correctness but expensive under a crawl, which is why the temporary
-`search-page` rate limit exists. See [Traefik and rate limits](/docs/islandora/operations/traefik-and-rate-limits/).
+That is safe for correctness but expensive under a crawl: each request is a full Drupal
+render, and it reaches Drupal from nginx, past Traefik's `search` rate limit. Rebuild
+the shell. See [Traefik and rate limits](/docs/islandora/operations/traefik-and-rate-limits/).
 
 ## Changing the UI
 
-The Svelte source is in `web/modules/custom/sacda_fast_search/ui`. CI builds it from
+Full guide: [Fast search (/search)](/docs/islandora/development/fast-search/). In short, the Svelte source is in `web/modules/custom/sacda_fast_search/ui`. CI builds it from
 source and ships only `dist/`. Locally:
 
 ```bash
