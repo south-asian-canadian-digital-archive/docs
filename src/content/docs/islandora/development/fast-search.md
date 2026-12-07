@@ -442,7 +442,8 @@ Check it builds the way CI does: `make check-fast-search` from the `isle` root.
    changes on `drush cr`, but a CDN can still hold the old file. DEV sits behind
    Cloudflare: purge `/modules/custom/sacda_fast_search/dist/fast-search.js` and
    `fast-search.css` (or purge everything) after deploying a `dist/` change. PROD has no
-   CDN today; if one is added, this step applies there too.
+   CDN: it sits behind UFV's own campus proxy and F5 WAF, which the SACDA team has no
+   access to and which doesn't cache these files. If a CDN is ever added, this step applies there too.
 6. **Verify**:
    - Open `/search` in a private window (anonymous, so you get the shell) and logged in.
    - The page source should reference `fast-search.js?<new string>`, and the shell file
