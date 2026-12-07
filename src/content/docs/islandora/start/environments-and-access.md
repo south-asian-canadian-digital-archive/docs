@@ -9,22 +9,24 @@ sidebar:
 
 | Env | Domain | Notes |
 |---|---|---|
-| **PROD** | `sacda.ufv.ca` | UFV VM `sac-app02-x-prd.ad.ufv.ca`. Formerly `islandora.ufv.ca`, same server; node IDs carried over |
+| **PROD** | `sacda.ufv.ca` | UFV VM (host name, service account and checkout path are in the internal UFV IT ops wiki). Formerly `islandora.ufv.ca`, same server; node IDs carried over |
 | **TEST** | `sacda-test.ufv.ca` | UFV test VM. Formerly `islandora-test.ufv.ca`. Not reachable from GitHub, so there is no auto-deploy |
 | **DEV** | developer instance | A maintainer's own machine behind a tunnel. It is personal and leaves with that maintainer; see [Local development](/docs/islandora/development/local-development/) |
 | **Local** | `islandora.traefik.me` | Your laptop, `make up` |
-| **Legacy** | `sacda.ca` | `sac-app01-x-prd`, the old CollectiveAccess site, being retired; see below |
+| **Legacy** | `sacda.ca` | The old CollectiveAccess server, being retired; see below |
 
 **Never hardcode a hostname.** Everything derives from `DOMAIN` in `.env`: Traefik rules,
-the Cantaloupe URL, certificate SANs and exhibit builds. The rename from
+the IIIF URL, certificate SANs and exhibit builds. The rename from
 `islandora.ufv.ca` broke every place a hostname had been hardcoded.
 
 ## Getting onto the server
 
 - Login uses UFV's directory accounts, on the campus network or VPN. UFV IT grants the
   login and sudo groups for the project.
-- Day-to-day operations run as the service account **`svcislandora`**, which is in
-  the `docker` group. Anything that needs root (restarting `webhook.service`, root's crontab,
+- Day-to-day operations run as a shared service account in the `docker` group. Its
+  name, the VM host name and the checkout path are recorded in the internal UFV IT ops
+  wiki (`UFV-ITS/sacda-islandora` wiki, UFV staff only), not here, because this site is
+  public. Commands in these docs run from that checkout. Anything that needs root (restarting `webhook.service`, root's crontab,
   reading `/data/docker` directly) needs the sudo credential. Make sure UFV IT knows who
   holds it **before** you need it.
 

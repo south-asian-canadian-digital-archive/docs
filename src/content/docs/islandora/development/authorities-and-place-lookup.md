@@ -1,46 +1,22 @@
 ---
 title: Authorities and place lookup
-description: Linking subject terms to LCSH/TGM, and the Getty TGN / CGNDB place lookup tool.
+description: How authority links reach terms, and the Getty TGN / CGNDB place lookup tool.
 tags: [drupal, php]
 sidebar:
   order: 5
 ---
 
-## Subject authority links (LCSH / TGM)
+## Subject authority links
 
-The CA exports carry a heading (`lcsh`) and its URI (`lcsh_terms`). Early ingests kept only the heading, so subject terms were created without links. `scripts/authority-reconcile.sh` in `isle` reconnects them.
+Authority links (`field_authority_link`) are **content**, not config.
 
-It runs five steps:
-
-1. **extract:** heading/URI pairs. On prod it reads the committed `scripts/authority-pairs.csv`.
-2. **warm:** resolve every URI into the cache.
-3. **scan:** classify every term. Writes nothing.
-4. **review:** a human reads the CSV in `authority-reports/`.
-5. **apply:** only with `APPLY=1`. Then reindex and verify idempotency.
-
-```
-scripts/authority-reconcile.sh
-APPLY=1 scripts/authority-reconcile.sh
-```
-
-The first command is the dry run; the second applies the reviewed report.
-
-- `link_ambiguous` rows are never auto-applied, because LCSH and TGM overlap. An archivist picks.
-- To regenerate `authority-pairs.csv` (on a machine that has the CA exports):
-
-```
-scripts/extract-authority-pairs.py --dir ../islandora_workbench/g/scripts/ca-migration/exports --out scripts/authority-pairs.csv
-```
-
-**Prod status (2026-09-29):**
-
-- 1,240 of 1,953 subject terms have `field_authority_link`, applied in three batches (09-15, 09-16, 09-21).
-- About 713 have no link: no match, or deliberately skipped.
-- Reports from 09-15 are in `authority-reports/`. There's no apply log.
-- **Don't re-run with `APPLY=1` without reading a fresh report.**
-- Cache: 1,431 records (lcsh 1,112 found / 2 not found / 1 error; tgm 407 / 19).
-
-The ingest side also carries URIs now: g commit `253a809` puts `lcsh_terms` URIs into new ingests.
+- They reach terms only through a separate Workbench `create_terms` task that runs
+  **before** the items, never through `field_subject` on the item rows.
+- `sacda_thesaurus` (the SACDA Thesaurus, `field_sacda_thesaurus`) is never matched
+  against LCSH or any other external authority.
+- The `authority_resolver` module and the `authority-reconcile.sh` /
+  `extract-authority-pairs.py` scripts were removed on 2026-11-23. Links applied by the
+  reconcile runs in September 2026 (about 1,240 of 1,953 subject terms on PROD) stay.
 
 ## Place lookup
 
@@ -50,7 +26,7 @@ An internal tool for research assistants: `/admin/content/places/lookup`, permis
 
 To populate prod:
 
-1. Download the dumps into a host dir, e.g. `/opt/islandora-prod/place-dumps/`:
+1. Download the dumps into a host dir, e.g. `place-dumps/` in the server checkout:
    - `tgn_xml_0126.zip` (3.2 GB) from `tgndownloads.getty.edu/VocabData/`
    - `cgn_canada_csv_eng.zip` (15 MB) from `ftp.maps.canada.ca/pub/nrcan_rncan/vector/geobase_cgn_toponyme/prov_csv_eng/`
 2. Add a bind mount for the drupal service in `docker-compose.yml` (committed): `./place-dumps:/opt/place-dumps:z,ro`. Then deploy.

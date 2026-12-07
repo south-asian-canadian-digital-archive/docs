@@ -69,7 +69,7 @@ uv run python g/scripts/ca-migration/prepare_ingest.py <coll> --force
 
    Add `--allow-missing` only when files are genuinely missing; those rows become metadata-only. Read `prepared/<coll>/ingest_report.md` and `g/logs/<coll>_missing_files_*.log`.
 4. Harden the generated configs:
-   - Set `http_max_retries: 0` on the create configs. Retries created duplicates, up to 7× one record.
+   - At the time, `http_max_retries: 0` was set on the create configs because retries created duplicates, up to 7× one record. **Superseded:** current configs use `http_max_retries: 8` with retries on 429/500/502/503/504 (see [Workbench](/docs/islandora/workbench/)).
    - Keep `remind_user_to_run_check: false`.
    - Keep the per-collection `temp_dir`.
 5. Check against test first if you can, then prod:

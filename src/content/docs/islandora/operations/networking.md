@@ -69,7 +69,7 @@ network, those names resolve to Traefik itself.
 
 ```mermaid
 sequenceDiagram
-  participant c as cantaloupe / houdini / milliner
+  participant c as alpaca / houdini / milliner
   participant dns as Docker DNS
   participant t as traefik
   participant d as drupal
@@ -108,8 +108,8 @@ The VM makes outbound calls to:
 
 - **GHCR and Docker Hub**, for image pulls during deploys.
 - **GitHub**, for `git pull` during `make deploy-auto` and for exhibit builds.
-- **Authority sources** (id.loc.gov and others) from `authority_resolver` cron, and the
-  Mailchimp RSS feed for `/newsletter`.
+- The Mailchimp RSS feed for `/newsletter`. (Authority lookups from `authority_resolver`
+  cron stopped when the module was removed on 2026-11-23.)
 
 ## DEV
 

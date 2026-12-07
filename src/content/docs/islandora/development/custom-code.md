@@ -6,13 +6,15 @@ sidebar:
   order: 3
 ---
 
-The theme and two of the custom modules are **git submodules** of `isle`; `sacda_fast_search` lives directly in `isle`. Everything is baked into the image by CI.
+The theme and three custom modules are **git submodules** of `isle` (push the submodule before the parent pointer); `sacda_fast_search` and `sacda_viewers` live directly in `isle`. Everything is baked into the image by CI.
 
 | Path in `isle` | Repo | What |
 |---|---|---|
 | `drupal/rootfs/var/www/drupal/web/themes/custom/sacda` | `isle-theme` | Theme: Tailwind 4 + TypeScript + GSAP + embla-carousel, built with **bun** |
 | `drupal/rootfs/var/www/drupal/web/modules/custom/sacda_modules` | `isle-modules` | Heroes, place lookup, facets extras, homepage exhibits, thumbnail fallback |
-| `drupal/rootfs/var/www/drupal/web/modules/custom/authority_resolver` | `authority_resolver` | Resolves authority IDs → labels, reconciles terms |
+| `drupal/rootfs/var/www/drupal/web/modules/custom/sacda_ocr` | `isle-ocr` | OCR only where the metadata says there is text |
+| `drupal/rootfs/var/www/drupal/web/modules/custom/embedded_exhibits` | `embedded_exhibits` | Exhibits built by GitHub Pages, embedded in Exhibit nodes |
+| `drupal/rootfs/var/www/drupal/web/modules/custom/sacda_viewers` | in `isle` | IIIF Presentation 3 manifests and viewer blocks |
 | `drupal/rootfs/var/www/drupal/web/modules/custom/sacda_fast_search` | in `isle` (mirrored to `isle-fast-search`) | The `/search` page: JSON API plus Svelte |
 
 ## Workflow
@@ -76,16 +78,10 @@ A merge of the old `sacda_hero`, `sacda_exhibits` and `sacda_search` modules.
 
 The module's README title still says "SACDA Hero".
 
-## `authority_resolver`
+## `authority_resolver` (removed)
 
-A general-purpose module, well documented in its own README.
-
-- Authorities are config entities at `/admin/config/services/authority-sources`.
-- Shipped and enabled: `lcsh`, `tgm`, `lcgft`, `naf`. Shipped disabled: `wiki`, `aat`, `tgn`.
-- **Never resolves during a page render.** Labels are stored in the entities.
-- Cache table `authority_record` survives `drush cr`. Cron refreshes 200 records per run.
-- `authority_resolver_cat` maps records onto `controlled_access_terms` authority-link fields.
-- `user_agent` is empty in settings. id.loc.gov may throttle anonymous clients, so set one if error counts climb.
+Removed on 2026-11-23. Existing `field_authority_link` values stay. See
+[Modules](/docs/islandora/development/modules/).
 
 ## `sacda_fast_search`
 

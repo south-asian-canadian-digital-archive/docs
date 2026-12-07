@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-All commands run from `/opt/islandora-prod` as the service account unless noted. Container names are `isle-sacda-<service>-1`.
+All commands run from the server checkout (path in the internal ops wiki) as the service account unless noted. Container names are `isle-sacda-<service>-1`.
 
 ## Health
 
@@ -35,7 +35,7 @@ journalctl -u webhook.service --since today
 ls -la logs/
 ```
 
-`logs/` holds cron output: `cron.log`, `image-derivative-backfill.log`, `video-service-file-backfill.log`, `fedora-resync.log` and `heap-monitor/`. **Nothing rotates them**, so trim them occasionally.
+`logs/` holds cron output: `cron.log`, `image-derivative-backfill.log`, `video-service-file-backfill.log`, `fedora-resync.log`, and possibly an old `heap-monitor/` folder (the heap monitor was removed in 2026-11; the folder can be deleted). **Nothing rotates them**, so trim them occasionally.
 
 ## Queues (ActiveMQ)
 
@@ -63,8 +63,9 @@ docker exec isle-sacda-drupal-1 sh -c 'kill -USR2 $(pgrep -f "php-fpm: master")'
 ```
 
 - Hand edits to `www.conf` or nginx inside the container are re-rendered by confd on restart. Use the `PHP_*` / `NGINX_*` env vars in `docker-compose.yml`.
-- JVM services (fcrepo, alpaca, cantaloupe, blazegraph, solr) import the CA **only at start**. After any cert change: `docker compose up -d --force-recreate`.
+- JVM services (fcrepo, alpaca, blazegraph, solr) import the CA **only at start**. Triplet is Go and not affected. After any cert change: `docker compose up -d --force-recreate`.
 - `conf/exhibits/nginx.conf` is a single-file bind mount. `nginx -s reload` keeps the old file, so use `docker compose up -d --force-recreate exhibits`.
+- **Pause all derivatives:** set `ALPACA_DERIVATIVES_ENABLED=false` in `.env`, then `make up-workers`. Set it back to `true` (or remove it) and run `make up-workers` again to resume.
 - `conf/traefik/*.yml` hot-reloads. Docker-label changes on the `traefik` service need `docker compose up -d traefik`.
 
 ## Search
@@ -101,8 +102,12 @@ It runs nightly anyway. **Never** `docker system prune --volumes`, and never rem
 | `backfill-fire-derivative.php` | Fire one named derivative action for one node as uid 1 (used by the backfill scripts) |
 | `backfill-service-files.sh` | Serial video/audio service file backfill |
 | `resync-fedora.sh` | Re-push RDF to Fedora since a cutoff |
-| `authority-reconcile.sh` | LCSH/TGM links on subject terms |
-| `restore-exhibits.sh` | Recreate the six exhibit nodes |
+| `rebuild-media-derivatives.php` | Re-fire derivatives for media as uid 1 (the safe way to trigger them by hand) |
+| `backfill-file-hashes.php` | Fill missing sha1 hashes (filehash keeps `sha1: true`) |
+| `merge-terms.php` | Merge duplicate taxonomy terms |
+| `thesaurus-migrate.php` | Move subject links to `field_sacda_thesaurus` |
+| `migrate-collections.sh` | Converted legacy `collection` nodes to `archival_component` (done on PROD 2026-11-16) |
+| `storage-report.sh` | Read-only disk and volume report |
 | `rebuild-bundle-field-map.sh` | Clear ghost bundles |
 | `deploy-exhibits.sh` | Build static exhibits into `/data/exhibits` |
 | `generate-certs.sh` (`make traefik-certs`) | Regenerate the internal cert, see [Certificates](/docs/islandora/operations/certificates/) |

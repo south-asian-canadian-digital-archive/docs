@@ -5,6 +5,14 @@ sidebar:
   order: 3
 ---
 
+:::note[Outcome (2026-11-16)]
+Superseded in part. Triplet replaced Cantaloupe and manifests moved to IIIF Presentation 3
+(which removed the Image API 2 URL blocker). Pyramid TIFF service files from the libvips
+houdini are live on `main`. Originals-to-Fedora is deferred to the storage rework; when it
+happens, use Workbench `file` media, never switch `field_media_image` to Fedora. About 1M
+TIFFs are expected, so evaluate image and ingest choices at that scale.
+:::
+
 Research from 2026-11-02, based on a read-only DEV audit. PROD wasn't audited.
 
 **In short:** fix what the audit found first. Originals sit in `public://`, PDFs have no

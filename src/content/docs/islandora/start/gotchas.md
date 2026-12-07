@@ -41,8 +41,11 @@ Also:
 - **Deleting a content type or field through the UI.** Config dependencies cascade:
   deleting `collection_file` on 2026-08-04 silently took the search view, all facets and
   43 blocks with it. Remove things by exporting and reviewing the config diff.
-- **Composer changes in a running container** vanish on the next recreate. Rebuild the
-  image. → [Local development](/docs/islandora/development/local-development/)
+- **Running composer in the live container.** Changes vanish on the next recreate, and a
+  `composer update --lock --no-install` once removed `drupal/facets` and 500'd the site.
+  Change `composer.json`/`.lock` on the host and rebuild the image. → [Local development](/docs/islandora/development/local-development/)
+- **A DEV-only module in `core.extension.yml`** makes `cim` fail on PROD. DEV-only modules
+  are excluded through `DRUPAL_CONFIG_EXCLUDE_MODULES_*`.
 - **Comments in `config/sync/*.yml`** are deleted by the next `drush cex`. Document
   things here instead.
 - Never load `docker-compose.dev.yml` on PROD. Its heap sizes and mounts are for a

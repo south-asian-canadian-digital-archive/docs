@@ -6,6 +6,11 @@ sidebar:
   label: Data model
 ---
 
+:::note[Outcome]
+Done. PROD converted its 57 collections on 2026-11-16 (`migrate-collections.sh`), and the
+`collection` type was deleted the same day (`7350109`).
+:::
+
 **Recommendation:** convert the existing `collection` nodes in place, keeping their nid
 and UUID, and delete the content type in a separate, later deploy. Don't recreate
 collections as new nodes.

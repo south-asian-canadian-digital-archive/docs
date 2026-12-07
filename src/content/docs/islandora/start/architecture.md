@@ -10,22 +10,23 @@ sidebar:
 
 Production is a single virtual machine at UFV running RHEL 9 with **2 vCPU and about
 7.7 GB of RAM**, plus generous swap. Everything runs as the Docker Compose project
-**`isle-sacda`** from a git checkout at `/opt/islandora-prod`. The directory name is
-historical; the repo is `isle`.
+**`isle-sacda`** from a git checkout of the `isle` repo (path in the internal ops wiki).
 
 The stack is built on [isle-buildkit](https://github.com/Islandora-Devops/isle-buildkit),
 the Islandora project's Docker images. The repo is a fork of the upstream
 `isle-site-template`, kept mergeable (`git merge upstream/main`) with our own
 `config/sync`.
 
-| | PROD (2026-09-29 audit) | `main` and DEV (2026-11) |
-|---|---|---|
-| isle-buildkit (`ISLANDORA_TAG`) | 6.2.9 | 7.0.22 |
-| Drupal | 10.6.1 | 11.4.11 |
-| Islandora | 2.17.3 | 2.19 |
+| | `main`, PROD and DEV (2026-12) |
+|---|---|
+| isle-buildkit (`ISLANDORA_TAG`) | 7.0.22 |
+| Drupal | 11 (11.4.x) |
+| Islandora | 2.19 |
 
-The `main` branch moved to Drupal 11 and buildkit 7 in October 2026, and the Drupal image
-deployed from it. Whether every other PROD service was moved to 7.0.22 is
+The `main` branch moved to Drupal 11 and buildkit 7 in October 2026 (PROD was on
+Drupal 10.6 / buildkit 6.2.9 before that). Since 2026-11 every deploy also runs
+`make up-workers`, so the derivative and IIIF services follow `docker-compose.yml`. Confirm
+the live versions with `drush status` after a deploy; open checks are
 [listed for review](/docs/islandora/reference/needs-review/). See
 [Upgrades](/docs/islandora/operations/upgrades/).
 
@@ -65,22 +66,22 @@ About 17 containers. Everything except `drupal`, `exhibits` and `traefik` is
 | `activemq` | Message broker | Queues for every derivative and indexing job. No dead-letter queue |
 | `alpaca` | Queue consumer | Dispatches to the microservices below |
 | `milliner` | Drupal to Fedora sync | |
-| `houdini` | ImageMagick derivatives | Image thumbnails and service files, PDF thumbnails |
+| `houdini` | libvips derivatives (SACDA `houdini-vips` image) | Image Service Files (pyramid TIFF, Q85), 500 px WebP thumbnails, PDF thumbnails |
 | `homarus` | ffmpeg derivatives | Video and audio. **Serial and slow** (13 to 50 minutes per video on 2 cores) |
-| `hypercube` | OCR | Tesseract |
+| `hypercube` | OCR | Tesseract, SACDA libvips build. OCR runs only where `sacda_ocr` says the item has text |
 | `fits`, `crayfits` | Technical metadata | Creates `fits_technical_metadata` media |
 | `mergepdf` | | Idle |
-| `cantaloupe` | IIIF image server | Fetches sources over HTTPS through the hairpin to Traefik |
+| `triplet` | IIIF Image API | Go + libvips (`ghcr.io/libops/triplet`). Reads `public://` read-only. Replaced Cantaloupe in 2026-11 |
 | `blazegraph` | Triplestore | Rebuildable from Fedora |
 | `traefik` | Router | Pinned by digest |
 | `exhibits` | Static nginx | Serves `/data/exhibits`, `./static` and the static `/search` page |
 
 The indexing path is Drupal → ActiveMQ → Alpaca → microservice → back to Drupal, and
-Drupal → ActiveMQ → Alpaca → Milliner → Fedora. See
+Drupal → ActiveMQ → Alpaca → Milliner → Fedora. Derivative services have CPU caps (`*_CPUS` in `.env`). See
 [Derivatives and Fedora](/docs/islandora/operations/derivatives-and-fedora/).
 
-JVM heaps are capped in `docker-compose.yml` (Cantaloupe 1 GB; Alpaca, Fedora and
-Blazegraph 768 MB; FITS 512 MB). Without the caps each JVM takes a quarter of host RAM
+JVM heaps are capped in `docker-compose.yml` (Alpaca, Fedora and Blazegraph 768 MB;
+FITS 512 MB). Triplet is Go, with `mem_limit: 768m`. Without the caps each JVM takes a quarter of host RAM
 and the box swaps to death. ActiveMQ is uncapped because its memory variable is a no-op.
 
 ## What lives where
@@ -94,10 +95,11 @@ and the box swaps to death. ActiveMQ is uncapped because its memory variable is 
 | Database, files, Fedora, Solr | Docker volumes `isle-sacda_*` | Snapshotted with the `/data` drive; see [Backups](/docs/islandora/operations/backups/) |
 | Exhibit builds | `/data/exhibits` | Rebuildable from the exhibit repos |
 
-Three services **bind-mount from the git checkout**:
+Four services **bind-mount from the git checkout**:
 
 - `traefik` mounts `conf/traefik/` and hot-reloads it.
 - `homarus` mounts `conf/homarus/scyllaridae.yml`; `houdini` mounts `conf/houdini/cmd.sh`.
+- `triplet` mounts `conf/triplet/config.yaml` and its seccomp profile.
 - `exhibits` mounts `conf/exhibits/nginx.conf`, `/data/exhibits` and `./static`.
 
 A `git pull` on the server therefore changes live routing and derivative behaviour
@@ -119,9 +121,11 @@ everything else under 0.5 GB.
 
 ## Data model in one paragraph
 
-Top-level collections are `collection` nodes. Series, sub-series and files are
-`archival_component` nodes, and items are `islandora_object` nodes ("Repository Item").
+Top-level collections are `archival_component` nodes at level *Collection* (vocabulary
+`archival_levels`, matched by name). Series, sub-series and files are `archival_component`
+nodes at those levels, and items are `islandora_object` nodes ("Repository Item").
 Hierarchy is `field_member_of`; files hang off nodes as media with a **media use** term
 (Original File, Service File, Thumbnail, Extracted Text). Every node with an identifier
-gets the alias `/collections/<identifier>`. A plan to retire the `collection` type is in
+gets the alias `/collections/<identifier>`. The legacy `collection` type was deleted on
+2026-11-16 after `migrate-collections.sh` converted PROD's 57 collections; see
 [Data model research](/docs/islandora/research/data-model/).

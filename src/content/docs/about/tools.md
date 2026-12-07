@@ -43,8 +43,8 @@ mindmap
 | sacda.ufv.ca (`isle`) | PHP, Twig, YAML, Make, shell | Drupal 11, Islandora 2, isle-buildkit, Docker Compose, Traefik, Solr, Fedora, MariaDB, ActiveMQ | [Architecture](/docs/islandora/start/architecture/) |
 | `sacda` theme (`isle-theme`) | TypeScript, CSS, Twig, PHP | Tailwind CSS 4, GSAP, embla-carousel, **Bun** | [Theme guide](/docs/islandora/development/theme/) |
 | Fast search, ingest audit | **Svelte 5**, TypeScript, PHP | Vite, Bun, Solr, JSON:API | [Modules](/docs/islandora/development/modules/) |
-| `authority_resolver`, place lookup | PHP | Drupal config entities, Drush | [Authorities](/docs/islandora/development/authorities-and-place-lookup/) |
-| Exhibits (4 of 6) | **Svelte**, TypeScript | SvelteKit `adapter-static`, Tailwind, GSAP | [Exhibits](/docs/islandora/exhibits/) |
+| Place lookup, `sacda_ocr`, `sacda_viewers` | PHP, JS | Drupal, Drush, Mirador, PDF.js, Ramp | [Modules](/docs/islandora/development/modules/) |
+| Embedded exhibits (`embedded_exhibits`, `exhibit-template`) | PHP; **Svelte** | GitHub Pages, **pnpm** | [Embedded exhibits](/docs/islandora/exhibits/embedded-exhibits/) || Exhibits (4 of 6) | **Svelte**, TypeScript | SvelteKit `adapter-static`, Tailwind, GSAP | [Exhibits](/docs/islandora/exhibits/) |
 | Exhibits (2 of 6) | PHP, HTML | PHP flattened to static HTML at build time | [Hosting](/docs/islandora/exhibits/hosting/) |
 | `sacda-exhibits-common` | **Svelte** | Shared header and footer, GitHub Packages | [Exhibits](/docs/islandora/exhibits/) |
 | Matterport tour | Python | `matterport-dl` | [Matterport tour](/docs/islandora/exhibits/matterport-tour/) |

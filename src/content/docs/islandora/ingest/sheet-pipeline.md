@@ -1,45 +1,84 @@
 ---
 title: Spreadsheet pipeline
-description: Ingesting a collection catalogued in an archivist spreadsheet rather than CollectiveAccess.
+description: Ingesting a collection from an archivist spreadsheet with organise.
 tags: [rust, python]
 sidebar:
   order: 2
 ---
 
-Used for collections catalogued directly in an archivist spreadsheet rather than in CollectiveAccess. So far only **2024_19 Chandra Bodalia fonds** (nid 2) went through it, box by box, Feb–Apr 2026, mostly from the research-assistant machine.
+New collections are catalogued in a spreadsheet (Excel, ODS, CSV or a Google Sheet) and
+ingested with **`organise`** (repo `workbench-preprocessor`), a terminal app for Linux and
+Windows. It checks the sheet against the site, writes a Workbench bundle, runs Workbench and
+can roll the ingest back. Its step-by-step manual, with screenshots, is the
+[workbench-preprocessor wiki](https://github.com/south-asian-canadian-digital-archive/workbench-preprocessor/wiki);
+this page only says how it fits the site. Current release: **v0.2.18** (2026-12-07); `g/`
+pins it, and the updater (`update.sh` / `update.ps1`, served from `/static/`) installs it.
 
-## Tools
+## What it creates
 
-- **`organise`**, from `workbench-preprocessor` (Rust, releases for Linux and Windows). Keep `field_model_mappings.toml` next to the binary. What it does:
-  - reads CSV/XLSX/ODS or a Google Sheet URL
-  - derives `parent_id` from `accessIdentifier`
-  - derives file paths and extensions, and `field_model` from the extension
-  - maps language codes to term IDs
-  - cleans text
-  - with `--full`, writes an items/containers CSV
-- **Configs:** `g/config/files-items-batch.config.yml` (File-level containers, `nodes_only`) runs `g/config/create-items.config.yml` (items) as a secondary task.
-- **The RA machine has no uv**, so it runs plain `python`. It's kept current by `update.ps1`, served from `https://sacda.ufv.ca/static/update.ps1`. That script commits and pushes pending logs, rebases both repos, and drops in the latest `organise` binary.
+- The top-level node is an **`archival_component` at level Collection** (matched by name; tids
+  differ per environment), with series, sub-series and files below it.
+- Items are `islandora_object` nodes. Derivatives fire from the **model** term (Image etc.),
+  not from `field_resource_type`.
+- New thesaurus terms go to `sacda_thesaurus`. New terms with authority links are created by a
+  `create_terms` task before the items.
 
-## Steps
+## Configuration
 
-1. Update the machine by running the published `update.ps1` (`irm <url> | iex`).
-2. Create the top-level Collection node **by hand** in Drupal and note its nid.
-3. Run the preprocessor:
+In `g/`: `sacda.toml` (sites, `max_upload_mb`, protected vocabularies, the PROD firewall
+check `waf_reencode = auto`), the generated `schema.toml` and `templates/`. Regenerate
+`schema.toml` when site fields change.
 
-```
-organise --full metadata.xlsx --node <collection nid> --access-dir <path to access files>
-```
+## What it checks on the site
 
-   This gives the processed `metadata.csv` plus a containers CSV. Rename or move them to what the configs expect (`metadata.csv` and `metadata-items.csv` in the Workbench input dir). Files resolve as `access/<file>`.
-4. Check, then run:
+On sites with `sacda_modules`, term values are matched on the site in one request
+(`POST /api/organise/term-matches`; basic auth, *administer taxonomy*, read-only). Other sites
+download the vocabularies. LCSH headings are ingested as written; an `lcsh_identifier` only
+adds an authority link when its heading matches exactly. The SACDA Thesaurus is never matched
+against external authorities.
 
-```
-python workbench --config g/config/files-items-batch.config.yml --check
-python workbench --config g/config/files-items-batch.config.yml
-```
+## Steps (summary)
 
-   It asks two prompts first ("created the main Collection?" and "added --node?"). That's fine on the primary task. **`create-items` must keep `remind_user_to_run_check: false`**, or the secondary task dies with EOFError and every item is silently skipped.
-5. Verify as in [Ingest CA Pipeline](/docs/migration/ca-pipeline/).
-6. Commit logs and rollback with `update.ps1`, because the `shutdown:` hook needs uv.
+1. Run the updater, then `organise doctor`. Each site must show `ok`.
+2. Put the access files in `access/` next to the sheet (or pick a folder with `f`).
+3. Start `organise`, pick the sheet and the site (`test` first), press Enter to check.
+4. Resolve every `[?]` on the review screen; fix errors in the sheet and re-read with `r`.
+5. Press `i`: the plan screen first shows what the ingest creates and what it leaves alone;
+   press `i` again to start. For PROD, type the site name in full. (`organise ingest
+   <bundle>` prints the same plan and asks y/N.)
+6. When it ends, open the collection with `o` and check it. Logs, checksums and update
+   backups are saved under `g/logs/organise/`.
+7. To undo, press `r` on the ingest screen: it deletes items, then components, then new terms.
 
-**Strip commented rows from the sheet.** A row starting `# 2024_19_801_023` was ingested as a real node (4865, since deleted).
+## Duplicate safeguards (v0.2.18)
+
+- Before every ingest, organise reads the site again. If any collection, series or item the
+  bundle would create already exists (an old bundle run again), it stops before creating
+  anything ("STOPPED - nothing was ingested"). It also stops if it can't read the site or
+  the bundle.
+- Items that already have media are left out of the add-media jobs, so no item gets a
+  second copy.
+- The check screen counts items ALREADY ON THE SITE (skipped) and items to be created.
+- Items already on the site: `u` adds missing media, updates chosen fields (current values
+  are backed up to a CSV first) or replaces media (new file first, old media deleted only
+  if every step worked). Added in v0.2.15.
+
+## Firewall check (v0.2.17)
+
+The F5 WAF in front of PROD blocks some JPEG uploads (a 200 HTML page with a "support ID").
+Before an ingest, organise sends each JPEG once, without credentials, to the upload
+endpoint. A blocked JPEG is saved again at quality 95, then 92, then 90, metadata kept,
+into `<bundle>/reencoded/`; the CSVs point at the copy and `reencoded/manifest.csv`
+records the md5s. Originals are never changed. Setting: `waf_reencode = auto | probe-only |
+off` (auto on PROD, off elsewhere); `--no-firewall-check` skips it for one run. A blocked
+non-JPEG, or a JPEG still blocked at quality 90, stops the ingest and shows the support IDs
+to send to UFV IT for a firewall exclusion. `organise repair-media <bundle>` finds media that
+failed in the logs; `organise ingest <bundle>/repair-media` adds them.
+
+## Traps
+
+- Strip commented rows from the sheet; they are ingested as real nodes.
+- Windows paths: bundles must use `/` (fixed in v0.2.15). Keep `organise` current.
+- Firewall: see above. Keep `organise` at v0.2.17 or later for PROD.
+- Workbench configs need `http_max_retries: 8` and
+  `http_retry_on_status_codes: [429, 500, 502, 503, 504]`; see [Workbench](/docs/islandora/workbench/).

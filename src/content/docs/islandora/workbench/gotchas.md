@@ -10,7 +10,7 @@ sidebar:
 |---|---|---|
 | `remind_user_to_run_check: true` on a secondary task | `input()` has no stdin, so EOFError. **Workbench still exits 0**: the fonds is created and every item silently skipped | `false` on every secondary config |
 | `nodes_only` vs `allow_missing_files` | `nodes_only` strips media from the **whole** batch | Items: `allow_missing_files: true` only when files are really missing; never `nodes_only` |
-| HTTP retries | A timed-out POST that actually succeeded gets retried, creating duplicates (up to ×7) | `http_max_retries: 0` on creates; run `dup_audit.py` afterwards |
+| HTTP retries | A timed-out POST that actually succeeded can be retried and create a duplicate (this once produced up to ×7) | Use `http_max_retries: 8` with `http_retry_on_status_codes: [429, 500, 502, 503, 504]`: Traefik limits Workbench to one request at a time, and 0 retries fails whole batches. `organise` v0.2.18 re-reads the site before every ingest and never creates what already exists; check with the [Ingest audit](/docs/islandora/ingest/ingest-audit/) after big runs |
 | `query_csv_id_to_node_id_map_for_parents` | The map in `temp_dir` is never pruned after a rollback, so children attach to deleted nodes | Prune after rollback ([Ingest CA Pipeline](/docs/migration/ca-pipeline/)) |
 | Shared temp cache | Every collection's CSV is `ca-items-workbench.csv`, so parallel runs can splice rows between collections | Per-collection `temp_dir` |
 | `field_model` templates | A `csv_value_templates` entry for `field_model` flattens every row to one model | Let prepare/organise derive it per row |

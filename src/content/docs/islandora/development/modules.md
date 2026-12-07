@@ -9,7 +9,7 @@ sidebar:
 This page is a reference for each custom module. How they ship (submodules, the pointer
 bump, CI) is in [Custom code](/docs/islandora/development/custom-code/), and the theme has
 its own [Theme guide](/docs/islandora/development/theme/). Everything here reflects `isle`
-`main` as of 2026-11.
+`main` as of 2026-12.
 
 ```mermaid
 flowchart TB
@@ -17,23 +17,25 @@ flowchart TB
     sm[sacda_modules<br/>repo isle-modules]
     ia[sacda_ingest_audit<br/>submodule of sacda_modules]
     fs[sacda_fast_search<br/>in isle, mirrored to isle-fast-search]
-    ar[authority_resolver<br/>repo authority_resolver]
-    arc[authority_resolver_cat]
+    sv[sacda_viewers<br/>in isle]
+    ocr[sacda_ocr<br/>repo isle-ocr]
+    ee[embedded_exhibits<br/>repo embedded_exhibits]
   end
   sm --> ia
-  ar --> arc
   theme[sacda theme] -. reads hero, exhibits,<br/>thumbnail data .-> sm
   fs -. Solr .-> solr[(solr)]
   ia -. JSON:API in the browser .-> drupal[(Drupal content)]
-  arc -. authority links .-> cat[controlled_access_terms]
+  ee -. GitHub Pages builds .-> gh[(exhibit repos)]
 ```
 
 | Module | Language | Repo | Public pages / routes | Drush |
 |---|---|---|---|---|
-| `sacda_modules` | PHP, Twig | `isle-modules` | `/admin/structure/sacda-hero`, `/admin/content/places/lookup`, `/api/place-lookup`, `/exhibits/{node}` (dead) | `sacda-place:*`, `sacda:thumbnails:rebuild` |
+| `sacda_modules` | PHP, Twig | `isle-modules` | `/admin/structure/sacda-hero`, `/admin/content/places/lookup`, `/api/place-lookup`, `/api/organise/term-matches` (POST, used by organise), `/exhibits/{node}` (dead) | `sacda-place:*`, `sacda:thumbnails:rebuild` |
 | `sacda_ingest_audit` | PHP + Svelte | `isle-modules` | `/admin/content/ingest-audit` (+ `/sheet`, `/triage`) | |
 | `sacda_fast_search` | PHP + Svelte 5 | `isle` (`isle-fast-search` mirror) | `/search`, `/api/search` | `sacda-fast-search:shell` |
-| `authority_resolver` | PHP | `authority_resolver` | `/admin/config/services/authority-sources`, `/authority-resolver/autocomplete` | `authority:*` |
+| `sacda_viewers` | PHP, JS | `isle` | IIIF Presentation 3 manifests; Mirador, PDF.js and Ramp blocks in the theme's `media_content` region | |
+| `sacda_ocr` | PHP | `isle-ocr` | Swaps the `generate_ocr_derivative` action class: OCR only when the metadata says the item has text, in the item's languages. Depends on `islandora_text_extraction` | |
+| `embedded_exhibits` | PHP | `embedded_exhibits` | `/admin/config/services/embedded-exhibits`, `/embedded-exhibits/github`, `/node/{node}/exhibit/{page}`. See [Embedded exhibits](/docs/islandora/exhibits/embedded-exhibits/) | `embedded-exhibits:*` |
 | `skos_export`, `vocbench_sync` | PHP | `islandora-skosmos`, `islandora-vocbench` | DEV only | |
 
 ## `sacda_modules`
@@ -126,25 +128,22 @@ Vite by CI) that renders the `/search` page.
 Measured cost: 0.024 CPU-seconds per request against 0.13 for the view. See
 [Search](/docs/islandora/operations/search/).
 
-## `authority_resolver`
+## Removed: `authority_resolver`
 
-A general module, written so it can be published on drupal.org. Its README is the full
-reference.
+Removed on 2026-11-23 (uninstalled by `make legacy-modules-uninstall`, submodule and
+reconcile scripts deleted). Existing `field_authority_link` values remain, and Workbench
+can still write them through a `create_terms` task.
 
-- Authority sources are config entities at `/admin/config/services/authority-sources`.
-  Enabled: `lcsh`, `tgm`, `lcgft`, `naf`. Shipped disabled: `wiki`, `aat`, `tgn`.
-- **Labels are never resolved during a page render.** They are cached in `authority_record`,
-  which survives `drush cr`. Cron refreshes 200 records per run.
-- Drush: `authority:scan`, `authority:resolve`, `authority:warm`, `authority:apply`,
-  `authority:status`.
-- `authority_resolver_cat` writes resolved records onto `controlled_access_terms`
-  authority-link fields.
-- Set a `user_agent` in settings if id.loc.gov starts throttling.
+## Gitignore allowlist
 
-## In progress
+Custom code is gitignored by allowlist. A new module directory needs a
+`!web/modules/custom/<name>` line in `drupal/.gitignore`, or it never reaches PROD. Check
+with `git check-ignore -v <path>`.
 
-- **`sacda_viewers`**: IIIF Presentation 3 manifests and an audio/video block for the
-  media viewers. It is on a branch, not yet on `main`. See
-  [Viewers](/docs/islandora/development/viewers/).
+## DEV only
+
 - **`skos_export` and `vocbench_sync`** run on DEV only, bind-mounted from their repos.
+  They are kept out of shared config by `config_exclude_modules`
+  (`DRUPAL_CONFIG_EXCLUDE_MODULES_*`); never add a DEV-only module to `core.extension.yml`,
+  or `cim` fails on PROD.
   See [Authorities and thesaurus research](/docs/islandora/research/authorities-and-thesaurus/).

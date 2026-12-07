@@ -30,8 +30,7 @@ flowchart TD
     alpaca --> micro[houdini · homarus · hypercube · fits]
     alpaca --> blazegraph[(blazegraph)]
     micro -->|derivatives| drupal
-    cantaloupe[cantaloupe IIIF] -->|source images via traefik| traefik
-    traefik --> cantaloupe
+    traefik --> triplet[triplet IIIF<br/>reads public:// directly]
   end
 
   gh[GitHub Actions] -->|image| ghcr[(GHCR)]
@@ -72,7 +71,7 @@ sequenceDiagram
   participant ci as Actions: build-deploy.yml
   participant ghcr as GHCR
   participant hook as webhook.service (VM)
-  participant mk as make (in /opt/islandora-prod)
+  participant mk as make (in the server checkout)
   participant c as drupal container
 
   dev->>gh: push to main (not ci: / chore:)
@@ -100,7 +99,8 @@ flowchart LR
   subgraph sub [Submodule repos]
     theme[isle-theme]
     mods[isle-modules]
-    auth[authority_resolver]
+    ocr[isle-ocr]
+    ee[embedded_exhibits]
   end
   theme -->|commit, push| tm[(theme main)]
   mods -->|commit, push| mm[(modules main)]

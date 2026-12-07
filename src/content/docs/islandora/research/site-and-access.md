@@ -58,7 +58,7 @@ No access-control modules are installed. Search uses Search API's content access
 results can already respect node access.
 
 **The biggest risk:** blocking the node isn't enough. Files in `public://` are served
-directly, IIIF tiles go through Cantaloupe, and text reaches search, OAI-PMH and JSON-LD.
+directly, IIIF tiles go through the IIIF server (Cantaloupe then, Triplet since 2026-11), and text reaches search, OAI-PMH and JSON-LD.
 A restriction only counts if every path is blocked.
 
 | Option | Notes |

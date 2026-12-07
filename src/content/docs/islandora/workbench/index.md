@@ -7,49 +7,49 @@ sidebar:
   label: Overview
 ---
 
-[Islandora Workbench](https://github.com/mjordan/islandora_workbench) is a command-line
-tool that creates, updates and deletes Islandora content from CSV files through Drupal's
-REST API. SACDA uses it for every bulk change: ingesting collections, bulk metadata
-fixes, creating terms and redirects, and the team and media pages.
+[Islandora Workbench](https://github.com/mjordan/islandora_workbench) creates, updates and
+deletes Islandora content from CSV files through Drupal's REST API. SACDA uses it for every
+bulk change. Most ingests now go through `organise`, which writes the Workbench configs and
+runs Workbench for you ([Spreadsheet pipeline](/docs/islandora/ingest/sheet-pipeline/)).
 
 ## Upstream documentation
 
-- **[Workbench docs](https://mjordan.github.io/islandora_workbench_docs/)**: configuration
-  options, task types, CSV format, checks and rollback.
+- [Workbench docs](https://mjordan.github.io/islandora_workbench_docs/)
 - Task types SACDA uses: `create`, `update`, `delete`, `add_media`, `create_terms`,
-  `create_redirects`, plus `secondary_tasks` for parent/child chains.
-- [Configuration reference](https://mjordan.github.io/islandora_workbench_docs/configuration/)
-  and [rolling back](https://mjordan.github.io/islandora_workbench_docs/rolling_back/).
+  `create_redirects`, plus `secondary_tasks`.
 
 ## SACDA's setup
 
-- Workbench is a plain upstream clone. SACDA's configs, scripts, logs and rollbacks are a
-  separate private repo,
-  [`islandora-workbench-ops`](https://github.com/south-asian-canadian-digital-archive/islandora-workbench-ops),
-  checked out **inside** it as `g/` and excluded with `.git/info/exclude`.
-- **Always run from the Workbench root**; configs use `./g/...` paths.
-- Credentials are gitignored files in `g/`, one per site. Site profiles in
-  `g/config/sites.toml` (on the `research/camp-2026` branch) name the host, credentials and
-  target bundle.
-- The SASI ingest PCs run Windows with Git Bash and `uv`; the research assistants'
-  machine runs plain `python` and is kept current by `update.ps1` (see
-  [Scripts](/docs/islandora/workbench/scripts/)).
-- Every create run writes a rollback config and CSV under `g/rollback/`. Commit them.
+- Workbench is a plain upstream clone. SACDA's configs, `sacda.toml`, templates, scripts, logs
+  and rollbacks are the private repo `islandora-workbench-ops`, checked out **inside** it as
+  `g/`. Always run from the Workbench root.
+- Ingest machines are set up and kept current by `update.ps1` (Windows) or `update.sh`,
+  served from `https://sacda.ufv.ca/static/`. They install uv, Workbench, `g/` and
+  `organise`, then run `organise doctor`.
+- Credentials are per-site files in `g/` (`credentials-*.yml`), never committed. Get them
+  from the SACDA admin.
+
+## Settings every config needs
+
+| Setting | Value | Why |
+|---|---|---|
+| `http_retry_on_status_codes` | `[429, 500, 502, 503, 504]` | Traefik allows Workbench one request at a time and answers 429 beyond that |
+| `http_max_retries` | `8` | With the 429 limit, 0 retries fails whole batches |
+| `max_upload_mb` (in `sacda.toml`) | DEV 100, PROD 2048 | The DEV tunnel rejects bodies over 100 MB; PROD's cap is the campus proxy |
+| `remind_user_to_run_check` | `false` on secondary tasks | Otherwise EOFError and every item is skipped with exit 0 |
+
+Retries can duplicate a create whose first attempt timed out but succeeded. `organise`
+(v0.2.18+) re-reads the site before every ingest and never creates items that already exist;
+after large runs, check with the [Ingest audit](/docs/islandora/ingest/ingest-audit/).
 
 ## Before any run
 
-1. Check the account has `fedoraadmin` and, for redirects, `administer redirects`.
-2. Run with `--check` first.
-3. Set `http_max_retries: 0` on create tasks and keep `remind_user_to_run_check: false`
-   on secondary tasks.
-4. Don't run during a deploy, and ingest video in the evening.
-5. Afterwards, verify on the site and with the [Ingest audit](/docs/islandora/ingest/ingest-audit/),
-   not by the exit code.
+1. The account has `fedoraadmin` (and `administer redirects` for redirects).
+2. Ingest into **test** first; PROD only after checking the result on test.
+3. Don't run during a deploy. Ingest video in the evening.
+4. Verify on the site and with the [Ingest audit](/docs/islandora/ingest/ingest-audit/), not by
+   the exit code.
+5. Terms with authority links: run a `create_terms` task **before** the items. Items never
+   carry authority URIs through `field_subject`.
 
 The full list of traps is on [Workbench gotchas](/docs/islandora/workbench/gotchas/).
-
-## Where the pipelines are documented
-
-- New collections from a spreadsheet: [Spreadsheet pipeline](/docs/islandora/ingest/sheet-pipeline/).
-- The CollectiveAccess migration (archive): [Migration](/docs/migration/).
-- A desktop GUI around the CLI is in progress: [Workflows research](/docs/islandora/research/workflows/).

@@ -14,7 +14,7 @@ files, Fedora, Solr and the exhibit builds together.
 
 Not on `/data`, so check they are covered separately:
 
-- the server checkout's `secrets/`, `certs/` and `.env` (in `/opt/islandora-prod`)
+- the server checkout's `secrets/`, `certs/` and `.env` (in the server checkout)
 - `/` (OS and the containerd image store), which is rebuildable
 
 A hand-made database dump from 2026-06-24 also exists; it is stale and not part of the
@@ -38,7 +38,7 @@ The original source media is on the SASI shared drive (see [Ingest CA Pipeline](
 
 ## Orphaned `isle-sacda-prod_*` volumes
 
-Ten volumes (about 13.5 GB) are left over from before the compose project was renamed from `isle-sacda-prod` (derived from the `/opt/islandora-prod` dir) to `isle-sacda`. Nothing uses them.
+Ten volumes (about 13.5 GB) are left over from before the compose project was renamed from `isle-sacda-prod` (derived from the old checkout directory name) to `isle-sacda`. Nothing uses them.
 
 They are an **older partial copy** of prod (DB 2.9 GB, public files 10.4 GB), not a backup. Don't delete them until real backups exist, and even then only on purpose.
 

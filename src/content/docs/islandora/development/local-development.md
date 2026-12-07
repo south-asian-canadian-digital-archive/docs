@@ -35,11 +35,12 @@ localhost).
 - **Bind-mounts** the theme, custom modules, `config/sync` and
   `composer.json`/`composer.lock`, so edits are live.
 - Points Drupal at Fedora over the internal network (`http://fcrepo:8080/fcrepo/rest/`).
-- Lets Cantaloupe fetch sources over the self-signed internal HTTPS.
 - Mounts `./place-dumps` for the place lookup import.
 
-Never load it on PROD. Machine-specific overrides (tunnels, ports) live in their own
-untracked files since 2026-10-27.
+Never load it on PROD. Machine-specific overrides live in their own files. DEV's public
+route is a `cloudflared` container (`docker-compose.dev-tunnel.yml`, ingress in
+`conf/cloudflared/`) that forwards to `traefik:443`; Traefik publishes no host ports on
+DEV. Uploads through the tunnel are capped at 100 MB.
 
 ## Config sync discipline
 
@@ -68,17 +69,20 @@ Comments in `config/sync/*.yml` are stripped by the next `cex`. Document here in
 
 `composer.json` and `composer.lock` are bind-mounted, but `vendor/` and
 `web/modules/contrib/` are **baked into the image**. `make up` doesn't run
-`composer install`, so a `composer require` inside the container vanishes on the next
-recreate:
+`composer install`. Change `composer.json`/`composer.lock` **on the host**, then:
 
 ```bash
-docker exec isle-sacda-drupal-1 composer require drupal/foo -d /var/www/drupal
 make build
 make up
 ```
 
+**Never run composer inside the live container.** A `composer update --lock --no-install`
+there once removed `drupal/facets` for re-patching and never reinstalled it, and the whole
+site returned 500.
+
 Contrib patches live in `drupal/rootfs/var/www/drupal/assets/patches` and are applied by
-`cweagans/composer-patches`.
+`cweagans/composer-patches` 1.x. Held back on purpose: facets 3 (`advanced_search` needs
+^2) and composer-patches 2.
 
 ## Settings that come from the environment
 
@@ -87,7 +91,8 @@ stored config is a placeholder. **Don't "fix" these in `config/sync`.** That wou
 one environment's hostname into every other.
 
 - `islandora_iiif.settings:iiif_server` and `openseadragon.settings:iiif_server` come from
-  `DRUPAL_DEFAULT_CANTALOUPE_URL` (`${URI_SCHEME}://${DOMAIN}/cantaloupe/iiif/2`). It must
+  `DRUPAL_DEFAULT_CANTALOUPE_URL`. The variable keeps its old name but now points at
+  Triplet: `${URI_SCHEME}://${DOMAIN}/iiif/3` (Traefik routes `/iiif` to `triplet`). It must
   be the **public** URL, because browsers fetch it from the manifest.
 - The Islandora broker URL, the Solr connector and the Islandora RSA key are overridden
   the same way.
@@ -105,7 +110,7 @@ view page (`/media/N` redirects to the edit form).
 ## Internal traffic
 
 Container-to-container calls should use in-network endpoints (`http://fcrepo:8080`,
-`http://cantaloupe:8182`) rather than the public hostname, unless the certificate chain
+`http://triplet:8080`) rather than the public hostname, unless the certificate chain
 is known good. If you add a JVM service that calls `https://${DOMAIN}`, give it the
 `CERT_PUBLIC_KEY` and `CERT_AUTHORITY` secrets. See [Certificates](/docs/islandora/operations/certificates/).
 
@@ -113,7 +118,7 @@ is known good. If you add a JVM service that calls `https://${DOMAIN}`, give it 
 
 - `PluginNotFoundException: The "..." plugin does not exist` after a down/up: stale
   plugin cache. `drush cr`.
-- Deep zoom shows the viewer but no tiles: check whether `cantaloupe` has exited
+- Deep zoom shows the viewer but no tiles: check whether `triplet` has exited
   (`docker compose ps -a`). Nothing alerts on it.
 - Traefik can't bind 443 although `docker ps` shows the port: something else on the host
   already listens on 443. Stop it, recreate traefik, then start it again, or run with

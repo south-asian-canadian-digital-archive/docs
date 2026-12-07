@@ -15,7 +15,7 @@ push to main
       deploy-production: POST https://$DOMAIN/hooks/deploy-sacda  (X-Webhook-Token)
   → campus proxy → traefik /hooks/ (6/min, burst 3) → host :9000
   → webhook.service (runs as the service account, EnvironmentFile=.env)
-  → hooks.yaml → make deploy-auto   (in /opt/islandora-prod)
+  → hooks.yaml → make deploy-auto   (in the server checkout)
 ```
 
 `make deploy-auto`:
@@ -41,13 +41,18 @@ drush deploy:hook -y
 drush cr
 drush sacda-fast-search:shell     regenerate the static /search page
 fedora-grant
+up-workers                        apply compose changes to houdini, homarus, hypercube,
+                                  crayfits, fits, triplet, alpaca (--no-deps)
 ```
 
 CI only builds and deploys after the quality checks pass (since 2026-10-13).
 
-Only `drupal` and `exhibits` are recreated. **Changes to other services in `docker-compose.yml` need a manual** `docker compose up -d <svc>`.
+`drupal` and `exhibits` are recreated, and `up-workers` applies compose changes to the derivative, IIIF and Alpaca services. **Stateful services (MariaDB, Solr, ActiveMQ, Fedora, Traefik) are never restarted by a deploy;** changes to them need a manual `docker compose up -d <svc>`.
 
 ## Things that will surprise you
+
+- **`legacy-modules-uninstall` also uninstalls `authority_resolver`** (since 2026-11-24),
+  before the image pull, because Drupal can't uninstall a module whose code is gone.
 
 - **A deploy under load can stop half way.** On 2026-10-29, during a crawl, the
   120-second health wait timed out, so `updb`, `cim` and the `/search` shell step never
@@ -82,7 +87,7 @@ journalctl -u webhook.service --no-pager | grep -i "loaded\|couldn't load"
 On the server as the service account:
 
 ```
-cd /opt/islandora-prod
+cd <checkout>      # path in the internal ops wiki
 git status
 make deploy
 ```

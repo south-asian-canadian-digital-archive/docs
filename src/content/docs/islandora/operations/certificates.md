@@ -15,9 +15,9 @@ There are two layers of TLS, and only one is ours.
 
 ## The hairpin: why a bad internal cert breaks things invisibly
 
-Inside the Docker network, `sacda.ufv.ca` resolves to the Traefik container. Cantaloupe, fcrepo, Alpaca, Blazegraph and Solr fetch `https://sacda.ufv.ca/...` and validate **our mkcert cert** against `certs/rootCA.pem`, which is imported into each JVM truststore at container start.
+Inside the Docker network, `sacda.ufv.ca` resolves to the Traefik container. fcrepo, Alpaca, Blazegraph and Solr fetch `https://sacda.ufv.ca/...` and validate **our mkcert cert** against `certs/rootCA.pem`, which is imported into each JVM truststore at container start.
 
-`nginx.ufv.ca` doesn't verify upstream certs. So with a broken internal cert **the site looks fine in a browser, but every IIIF image 500s and derivatives fail**. Log signs: `PKIX path building failed` or cURL error 60.
+`nginx.ufv.ca` doesn't verify upstream certs. So with a broken internal cert **the site looks fine in a browser, but derivatives and Fedora sync fail**. (Triplet, the IIIF server since 2026-11, reads `public://` directly and isn't affected.) Log signs: `PKIX path building failed` or cURL error 60.
 
 ## Files
 
@@ -47,7 +47,7 @@ openssl x509 -in certs/cert.pem -noout -pubkey | openssl md5
 openssl pkey -in certs/privkey.pem -pubout | openssl md5
 echo | openssl s_client -connect 127.0.0.1:443 -servername sacda.ufv.ca 2>/dev/null | openssl x509 -noout -subject -enddate
 docker compose exec drupal curl -s -o /dev/null -w '%{http_code} %{ssl_verify_result}\n' https://sacda.ufv.ca/
-docker compose logs --since 10m cantaloupe | grep -c "PKIX path building failed"
+docker compose logs --since 10m alpaca | grep -c "PKIX path building failed"
 ```
 
 What to expect:

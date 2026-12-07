@@ -5,84 +5,58 @@ sidebar:
   order: 1
 ---
 
-Compiled on 2026-09-29 and updated in November 2026. Tick items off in a pull request as
-they are done. Items where the sources disagree are on [Needs review](/docs/islandora/reference/needs-review/).
+Compiled on 2026-09-29, updated at the end of the development phase (2026-12-07). Tick items
+off in a pull request as they are done.
 
 ## Handover (blocking)
 
-- [x] **Backups.** Snapshots of the `/data` drive (November 2026). Record the schedule and test a restore. → [Backups](/docs/islandora/operations/backups/)
+- [x] **Backups.** Snapshots of the `/data` drive (November 2026). Record the schedule and test a restore.
+- [x] **Mirror for UFV IT.** `isle` is pushed to `UFV-ITS/sacda-islandora` (2026-12-07).
 - [ ] **A second GitHub org owner.**
-- [ ] **GHCR pull token** on the server replaced with a shared-account token, or the
-      package made public. → [Environments and access](/docs/islandora/start/environments-and-access/)
+- [ ] **GHCR pull token** on the server replaced with a shared-account token, or the package made public.
 - [ ] **Service account sudo.** Confirm who holds it, or have UFV IT take it over.
-- [ ] **Record UFV IT contacts** (VM, campus proxy, network, directory groups) in the
-      team's internal notes.
-- [ ] **Commit scripts that existed only on the server:** the backfill scripts,
-      `create-legacy-redirects.{sh,php}` and `docs/redirects/`. Most are now in `isle`;
-      check the checkout is clean.
-- [ ] **Commit the ingest machine's `g/`:** September logs, rollbacks and templates were
-      uncommitted at the end of September, plus scratch configs outside the repo.
-- [ ] **Place-lookup dumps** onto the server. → [Authorities and place lookup](/docs/islandora/development/authorities-and-place-lookup/)
-- [ ] **DEV.** The developer instance is a personal machine. Hand it over, or move
-      day-to-day testing to TEST.
+- [ ] **Record UFV IT contacts** in the team's internal notes.
+- [ ] **Place-lookup dumps** onto the server.
+- [ ] **DEV.** The developer instance is a personal machine. Hand it over, or move testing to TEST.
 - [ ] **Slack webhook.** Confirm which workspace `SLACK_WEBHOOK_URL` posts to.
+- [ ] **Embedded exhibits on PROD:** set the GitHub token, and add the org ruleset that
+      protects the exhibit repos' default and `build` branches.
 
 ## Operations
 
-- [ ] Confirm the Fedora resync finished after its 2026-10-01 window, then remove its
-      cron lines. → [Scheduled jobs](/docs/islandora/operations/scheduled-jobs/)
-- [ ] The August Fedora gap (about 4,256 objects, 08-04 → 08-18): compare Drupal with
-      Fedora and re-index. → [Derivatives and Fedora](/docs/islandora/operations/derivatives-and-fedora/)
+- [ ] **Remove cron lines for deleted scripts** (`heap-monitor.sh`, removed 2026-11-09) and the
+      one-off `resync-fedora.sh` window. → [Scheduled jobs](/docs/islandora/operations/scheduled-jobs/)
+- [ ] Confirm the Fedora resync finished; the August gap (~4,256 objects) is still open.
 - [ ] 129 documents missing thumbnails: run `backfill-document-thumbnails.sh`.
-- [ ] The image-backfill cron reports "1 missing" forever: find the row and fix the query
-      or the data.
-- [ ] Delete the orphaned `isle-sacda-prod_*` volumes (13.5 GB), **after** backups exist.
+- [ ] Image-backfill cron reports "1 missing" forever.
+- [ ] Delete the orphaned `isle-sacda-prod_*` volumes (13.5 GB), after backups exist.
 - [ ] Log rotation for `logs/` in the server checkout.
-- [ ] Alpaca truststore leak: decide on a fix, then remove the `heap-monitor.sh` cron.
 - [ ] Push a per-commit image tag alongside `:latest` so rollback is easy.
-- [ ] Confirm the static `/search` page exists on PROD, then remove the temporary
-      `search-page` Traefik router. → [Search](/docs/islandora/operations/search/)
-- [ ] Confirm every PROD service runs the same `ISLANDORA_TAG` as the Drupal image.
-      → [Upgrades](/docs/islandora/operations/upgrades/)
-- [ ] Legacy `sacda.ca`: agree a decommission date, snapshot the legacy server first, 301
-      `sacda.ca/*` to `sacda.ufv.ca` at the proxy, remove the old self-hosted runner, and
-      replace the hardcoded `sacda.ca` links in the theme carousel and front page.
+- [ ] Confirm the static `/search` page exists on PROD, then remove the temporary `search-page` router.
+- [ ] Milliner `/media/...` 500 (`alternate` Link header missing on the `/edit` URL).
+- [ ] Legacy `sacda.ca`: decommission date, snapshot, 301 to `sacda.ufv.ca`, remaining hardcoded links.
+- [ ] `/about` and `/newsletter` nodes missing on PROD (heroes render over a 404).
 
 ## Code and docs cleanup
 
-- [ ] Remove the dead Shadow DOM exhibit viewer from `isle-modules`: controller, JS,
-      template, `exhibits/` and routes.
-- [ ] Update the `isle-modules` README title ("SACDA Hero").
-- [ ] Add a README to `isle-theme`; delete or fix `.agent/rules/*` (stale paths).
-- [ ] The `isle` README says two submodules; there are three.
-- [ ] `docs/webhook-deploy.md` in `isle` says `make deploy`; it's `make deploy-auto`.
-- [ ] Delete `docs/supplement-pages-progress.md` in `isle` (describes a superseded design).
-- [ ] Remove `legacy-modules-uninstall` from `make deploy`.
-- [ ] Mark the superseded Notion pages (CI/CD, Dev Instance, Workbench Setup, v2
-      preprocessor) as replaced by this site.
-- [ ] `CLAUDE.md` in `isle` is gitignored and drifting from reality; move what's still
-      true here.
+- [ ] Remove the dead Shadow DOM exhibit viewer from `isle-modules`.
+- [ ] Rename the `isle-modules` README ("SACDA Hero").
+- [ ] `isle` README: it says two submodules; there are four. Its Deployment section should name `deploy-auto`.
+- [ ] `docs/webhook-deploy.md` in `isle` says the webhook runs `make deploy`; it runs `make deploy-auto`.
+- [ ] Delete `docs/supplement-pages-progress.md` in `isle`.
+- [ ] Remove the stale `!web/modules/custom/authority_resolver` line from the drupal `.gitignore`.
+- [ ] `hdsa-exhibit` README is still the template's README.
+- [ ] Remove `legacy-modules-uninstall` from `make deploy` once every environment is past the `authority_resolver` removal.
+- [x] Delete the legacy `collection` content type (2026-11-16).
+- [x] Remove `authority_resolver` (2026-11-23).
 
 ## Content and data
 
-- [ ] **Two fonds share a title**: 2024_19 (spreadsheet pipeline, nid 2) and 2021_06
-      (CollectiveAccess). The archivist decides whether to merge or delete, with redirects.
-- [ ] **2021_08 and 2023_13** are partial, waiting on series records.
-- [ ] **2022_15:** replace the 5 placeholder series; some records are pending place and
-      creator.
-- [ ] **2020_03:** 16 undecoded CollectiveAccess list IDs; `subjectPersonal` missing on
-      the items added 09-28.
-- [ ] **2020_06:** do an authenticated per-node media count to confirm whether media are
-      missing.
-- [ ] **873 leaf objects with no media** (grew from 715 on 09-21). Lists are in the
-      ingest repo's audit folder.
-- [ ] **Five archival fields blank on every CollectiveAccess node:** map them in
-      `migrate.py`, then run a bulk `update`.
+- [ ] Two fonds share a title: 2024_19 and 2021_06.
+- [ ] 2021_08 and 2023_13 partial; 2022_15 placeholder series; 2020_03 undecoded list IDs; 2020_06 media count.
+- [ ] 873 leaf objects with no media.
+- [ ] Five archival fields blank on every CollectiveAccess node.
 - [ ] 520 sheet-vs-PROD text differences awaiting archivist review.
-- [ ] About 73 remaining bad parents, 40 unresolved second parents, 135 items with
-      unresolvable CollectiveAccess parents.
-- [ ] Legacy 2020_01 / 2021_07 nodes from before the 09-15 re-ingests: query for
-      `islandora_object`s with an empty `field_member_of`.
-- [ ] About 713 subject terms without authority links: archivist review of the
-      reconcile report.
+- [ ] Bad and unresolved parents (about 73 / 40 / 135).
+- [ ] Subject terms without authority links: archivist decision (no automatic reconcile any more).
 - [ ] Redirect loose ends. → [Redirects](/docs/migration/redirects/)

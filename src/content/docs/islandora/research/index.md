@@ -15,7 +15,7 @@ estimates.
 |---|---|---|
 | [Data model](/docs/islandora/research/data-model/) | Retire the `collection` type by converting the nodes in place to Collection-level archival components | Converted on DEV; Workbench side built, not run |
 | [Authorities and thesaurus](/docs/islandora/research/authorities-and-thesaurus/) | Backfill authority links per vocabulary; publish the SACDA Thesaurus as its own authority with Skosmos | Thesaurus test data and Skosmos running on DEV |
-| [Ingestion and storage](/docs/islandora/research/ingestion-and-storage/) | Masters-only ingest; pyramidal TIFF service files on Cantaloupe; per-script OCR; fix Fedora placement | PTIF and Triplet benchmarked; OCR lab smoke-tested |
+| [Ingestion and storage](/docs/islandora/research/ingestion-and-storage/) | Masters-only ingest; pyramidal TIFF service files (done; Triplet replaced Cantaloupe); per-script OCR; fix Fedora placement | PTIF and Triplet benchmarked; OCR lab smoke-tested |
 | [Site and access](/docs/islandora/research/site-and-access/) | Transcript panel, better PDF viewer, download menu, restricted items, TK Labels | Transcript panel and PDF prototype on the theme's `dev` branch |
 | [Workflows](/docs/islandora/research/workflows/) | Finish the Workbench GUI; config PR flow; a task registry for ingest; docs in this repo | Task registry and runner built on a branch |
 

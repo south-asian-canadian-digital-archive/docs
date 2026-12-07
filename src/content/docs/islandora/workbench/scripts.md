@@ -15,16 +15,16 @@ Source: [`islandora-workbench-ops/scripts`](https://github.com/south-asian-canad
 
 | Script | What it does |
 |---|---|
-| [`workbench-preprocessor`](https://github.com/south-asian-canadian-digital-archive/workbench-preprocessor) (`organise`) | Rust CLI: cleans an archivist sheet (CSV, XLSX, ODS or Google Sheet), derives `parent_id`, file paths, `field_model` and language term IDs, and with `--full` writes item and container CSVs. See [Spreadsheet pipeline](/docs/islandora/ingest/sheet-pipeline/) |
+| [`workbench-preprocessor`](https://github.com/south-asian-canadian-digital-archive/workbench-preprocessor) (`organise`, v0.2.18) | Rust terminal app: checks an archivist sheet (CSV, XLSX, ODS or Google Sheet) against the site, writes a Workbench bundle, runs the ingest and can roll it back. Checked into `g/` as a submodule. See [Spreadsheet pipeline](/docs/islandora/ingest/sheet-pipeline/) |
 | `access-cleaner/` | Rust tool that normalises batch folder and file names to the `yyyy_nn_nn` pattern, pads numbers, swaps hyphens for underscores and resolves duplicates, with a dry-run report first |
 | `migrate_access_identifiers.py` | Moves `field_accessidentifier` values into `field_identifier` with a reviewable `scan` → `apply` split. The pattern to copy for any bulk field move |
 | `post_action_commit.py` | Workbench shutdown hook: commits and pushes `g/logs` and rollbacks after a run |
-| `update.ps1` / `publish-update.ps1` | Keeps the Windows ingest machines current: commits pending logs, rebases both repos and drops in the latest `organise` binary. Published at `https://sacda.ufv.ca/static/update.ps1` |
-| `ca-migration/prepare_ingest.py` | Turns a CollectiveAccess-style export or a Google Sheet into Workbench CSVs, configs and an `ingest_report.md`, with `--self-check`, `--allow-missing` and `--hold-back-flagged`. Useful for any sheet in that format |
-| `ca-migration/edtf_normalize.py` | Normalises free-text dates to EDTF |
-| `ca-migration/check_parents.py`, `fetch_parents.py`, `hierarchy.py` | Read-only checks of `field_member_of` against the live site |
-| `ca-migration/run_ingest.py`, `tasks.py` | Resumable runner over a dependency-ordered task list (new, not yet used on PROD) |
-| `prepared/overnight/dup_audit.py`, `media_audit.py` | Read-only audits for duplicate nodes and missing media after a run |
+| `update.ps1`, `update.sh` / `publish-update.ps1` | Keep the ingest machines (Windows and Linux) current: commit pending logs and rollback files, rebase both repos and drop in the pinned `organise` binary. Served from `https://sacda.ufv.ca/static/` |
+| `gen_schema.py` | Regenerates `schema.toml` from the site's fields |
+
+The `ca-migration/` scripts (`prepare_ingest.py`, `edtf_normalize.py`, parent checks, the
+task runner) and `prepared/` (with `dup_audit.py`, `media_audit.py`) were deleted on 2026-11-16; they are in the
+repo's git history. See the [migration archive](/docs/migration/scripts-and-commits/).
 
 ## Server and site (`isle/scripts/`)
 
@@ -33,22 +33,24 @@ Run from the server checkout unless noted.
 
 | Script | What it does |
 |---|---|
-| `authority-reconcile.sh` | Scan, review and apply LCSH/TGM links on subject terms. See [Authorities](/docs/islandora/development/authorities-and-place-lookup/) |
-| `extract-authority-pairs.py`, `authority-label-candidates.py` | Build heading/URI pairs from exports; suggest label matches for review |
 | `backfill-fire-derivative.php` | Fire one named derivative action for one node as uid 1 |
 | `backfill-image-derivatives.sh` | Re-dispatch missing image service files and thumbnails (runs every 15 minutes) |
 | `backfill-document-thumbnails.sh`, `backfill-service-files.sh`, `rederive-missing-service-files.sh` | Other derivative backfills |
 | `resync-fedora.sh` | Re-push RDF to Fedora since a cutoff, resumable |
 | `fix-exif-orientation.sh` | Repair images that render rotated |
-| `consolidate-team-groups.sh` | Fold one team-group term into another |
-| `restore-exhibits.sh` | Recreate the exhibit nodes from seed data |
+| `rebuild-media-derivatives.php` | Re-fire derivatives for media as uid 1 |
+| `merge-terms.php`, `thesaurus-migrate.php` | Merge duplicate terms; move subject links into the SACDA Thesaurus |
+| `migrate-collections.sh` | Converted legacy `collection` nodes (done on PROD 2026-11-16) |
+| `backfill-file-hashes.php`, `storage-report.sh` | Fill missing sha1 hashes; read-only storage report |
 | `deploy-exhibits.sh` | Build static exhibits into `/data/exhibits` |
 | `create-legacy-redirects.sh` | Create redirects from a CSV of old paths |
 | `rebuild-bundle-field-map.sh` | Clear ghost bundles from Drupal's field map |
 | `generate-certs.sh` (`make traefik-certs`) | Regenerate the internal certificate |
 | `check-reachability.sh` | Check the public hostname from wherever it runs |
 | `search-stats.sh`, `traffic-export.sh` | Per-router request counts and latency; traffic reports from the monitor |
-| `heap-monitor.sh` | JVM heap stats over time |
 | `docker-image-cleanup.sh` | Nightly image and build-cache cleanup |
 | `create-pr.sh` | Export config, branch, commit and open a PR |
-| `prod-upgrade-d11.sh`, `migrate-buildkit-7.sh` | The Drupal 11 / buildkit 7 upgrade. See [Upgrades](/docs/islandora/operations/upgrades/) |
+
+Deleted and kept only in git history: `authority-reconcile.sh`, `extract-authority-pairs.py`,
+`restore-exhibits.sh`, `heap-monitor.sh`, `consolidate-team-groups.sh`,
+`prod-upgrade-d11.sh`, `migrate-buildkit-7.sh`.

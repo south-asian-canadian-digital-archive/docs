@@ -20,7 +20,17 @@ runs today.
 | person | 224 | 0 | None; label match only |
 | corporate_body | 22 | 0 | None; label match only |
 
-`authority_resolver` has LCGFT, LCSH, NAF and TGM enabled; AAT, TGN and Wikidata are
+:::note[Outcome (2026-11-23)]
+`authority_resolver` and `authority-reconcile.sh` were removed on 2026-11-23; existing
+`field_authority_link` values stay. Authority URIs now reach terms only through a Workbench
+`create_terms` task run before items. `field_sacda_thesaurus` targets only
+`sacda_thesaurus`, terms carry a SACDA ID, and `thesaurus-migrate.php` moved existing
+subject links over. The thesaurus is never matched against external authorities. Skosmos
+and VocBench remain DEV-only; the thesaurus will be published at `sacda.ufv.ca` (paths
+undecided). The recommendations below are kept as history.
+:::
+
+At the time, `authority_resolver` had LCGFT, LCSH, NAF and TGM enabled; AAT, TGN and Wikidata are
 disabled. There's no GeoNames source yet. Two newspapers sit in both `person` and
 `corporate_body`, which looks like misfiling.
 
